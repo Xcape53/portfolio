@@ -504,7 +504,7 @@
     </style>
 </head>
 <body>
-    <span id="gui-version" aria-label="Interface version">v1.7.1</span>
+    <span id="gui-version" aria-label="Interface version">v1.7.4</span>
     <nav class="demo-links" aria-label="Project"><a href="https://github.com/Xcape53/TurfMatchMaking" target="_blank" rel="noopener noreferrer">GITHUB</a></nav>
     <button id="demo-menu" type="button" aria-label="Open Turf Matchmaker">M</button>
     <main id="demo-stage" aria-label="Turf Matchmaker interface"></main>
@@ -628,7 +628,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <script>
     (() => {
 "use strict";
-const SCRIPT_VERSION = "1.7.1";
+const SCRIPT_VERSION = "1.7.4";
 const GAMEMODES = [
         "Free for All", "Team Deathmatch", "Hardpoint", "Capture the Flag", "Parkour",
         "Hide & Seek", "Infected", "Race", "Last Man Standing", "Simon Says",
@@ -638,6 +638,8 @@ const GAMEMODES = [
         "Domination", "Squad Deathmatch", "Kranked FFA", "Team Defender", "Deposit FFA",
         "Chaos Snipers", "Bighead FFA"
     ];
+const EXTRA_GAMEMODES = { 35: "Zombies", 37: "Trick or Treat" };
+const ALL_GAMEMODES = [...GAMEMODES, ...Object.values(EXTRA_GAMEMODES)];
 const GAMEMODE_LABELS = {
         "Free for All": "FFA",
         "Team Deathmatch": "TDM",
@@ -658,7 +660,8 @@ const GAMEMODE_LABELS = {
         "Team Defender": "TD",
         "Deposit FFA": "DFFA",
         "Chaos Snipers": "CS",
-        "Bighead FFA": "BFFA"
+        "Bighead FFA": "BFFA",
+        "Trick or Treat": "ToT"
     };
 const REGIONS = ["SV", "TOK", "FRA", "MBI", "SYD", "SIN", "DAL", "BHN", "BRZ", "NY"];
 const REGION_NAMES = {
@@ -671,7 +674,8 @@ const MAPS = [
         "Lostworld", "Citadel", "Oasis", "Kanji", "Industry", "Lumber",
         "Evacuation", "Site", "SkyTemple", "Lagoon", "Tropicano", "Habitat",
         "Atomic", "Old_Burg", "Throwback", "Clockwork", "Bazaar", "Erupt",
-        "HQ", "Lush", "Vivo", "Slide Moonlight", "Eterno Sim"
+        "HQ", "Lush", "Vivo", "Slide Moonlight", "Eterno Sim", "Frontier", "Piazza",
+        "Candy Heist", "Barnyard", "Arena", "Stockade"
     ];
 const MAP_NAMES = {
         SkyTemple: "Sky Temple", Old_Burg: "Old Burg",
@@ -709,6 +713,7 @@ const TOGGLE_SETTINGS = {
         toggle_filter_avoid_past: "filterAvoidPastLobbies",
         toggle_server_hunting: "serverHunting",
         toggle_auto_search_after_match: "autoSearchAfterMatch",
+        toggle_auto_recover_connection_errors: "autoRecoverConnectionErrors",
         toggle_double_xp_after_match: "doubleXPAfterMatch",
         toggle_auto_claim_rewards: "autoClaimRewards",
         toggle_compact_search_status: "compactSearchStatus",
@@ -743,6 +748,7 @@ const STATE = {
         serverHunting: saved.serverHunting ?? true,
         targetHuntMaps: loadedTargetHuntMaps,
         autoSearchAfterMatch: saved.autoSearchAfterMatch ?? true,
+        autoRecoverConnectionErrors: saved.autoRecoverConnectionErrors ?? true,
         doubleXPAfterMatch: saved.doubleXPAfterMatch ?? true,
         autoClaimRewards: saved.autoClaimRewards ?? true,
         compactSearchStatus: saved.compactSearchStatus ?? true,
@@ -784,21 +790,21 @@ const STATE = {
         selectionPriority: ["players", "ping"].includes(saved.selectionPriority) ? saved.selectionPriority : NEW_USER_DEFAULTS.selectionPriority,
         randomizeSimilar: saved.randomizeSimilar === true,
         preferredMaps: Array.isArray(saved.preferredMaps) ? [...new Set(saved.preferredMaps.filter(map => MAPS.includes(map)))] : [],
-        gradColor1: isValidHex(saved.gradColor1) ? normalizeHexColor(saved.gradColor1) : NEW_USER_DEFAULTS.gradColor1,
-        gradColor2: isValidHex(saved.gradColor2) ? normalizeHexColor(saved.gradColor2) : NEW_USER_DEFAULTS.gradColor2,
+        gradColor1: savedHexColor(saved.gradColor1, NEW_USER_DEFAULTS.gradColor1),
+        gradColor2: savedHexColor(saved.gradColor2, NEW_USER_DEFAULTS.gradColor2),
         gradientEnabled: saved.gradientEnabled ?? NEW_USER_DEFAULTS.gradientEnabled,
         automaticUpdates: saved.automaticUpdates !== false,
-        toastColor: /^#[0-9a-f]{6}$/i.test(saved.toastColor || "") ? saved.toastColor : "#0cb800",
+        toastColor: savedHexColor(saved.toastColor, "#0cb800"),
         toastOffsetX: clampInteger(saved.toastOffsetX, 24, 0, 2000),
         toastOffsetY: clampInteger(saved.toastOffsetY, 24, 0, 2000),
         toastSeconds: clampInteger(saved.toastSeconds, NEW_USER_DEFAULTS.notificationSeconds, 0, 5),
         recoveryToastSeconds: clampInteger(saved.recoveryToastSeconds, NEW_USER_DEFAULTS.notificationSeconds, 0, 5),
         searchToastSeconds: clampInteger(saved.searchToastSeconds, NEW_USER_DEFAULTS.notificationSeconds, 0, 5),
-        recoveryToastColor: /^#[0-9a-f]{6}$/i.test(saved.recoveryToastColor || "") ? saved.recoveryToastColor : "#ff3030",
+        recoveryToastColor: savedHexColor(saved.recoveryToastColor, "#ff3030"),
         recoveryToastGap: clampInteger(saved.recoveryToastGap, 24, 0, 500),
         recoveryToastOffsetX: clampInteger(saved.recoveryToastOffsetX, INSTALL_DEFAULTS.recoveryToastOffsetX, 0, 2000),
         recoveryToastOffsetY: clampInteger(saved.recoveryToastOffsetY, INSTALL_DEFAULTS.recoveryToastOffsetY, 0, 2000),
-        searchToastColor: isValidHex(saved.searchToastColor) ? normalizeHexColor(saved.searchToastColor) : NEW_USER_DEFAULTS.searchToastColor,
+        searchToastColor: savedHexColor(saved.searchToastColor, NEW_USER_DEFAULTS.searchToastColor),
         searchToastOffsetX: clampInteger(saved.searchToastOffsetX, clampInteger(saved.toastOffsetX, 24, 0, 2000), 0, 2000),
         searchToastOffsetY: clampInteger(saved.searchToastOffsetY, INSTALL_DEFAULTS.searchToastOffsetY, 0, 2000),
         css: saved.css || "",
@@ -913,6 +919,10 @@ function normalizeHexColor(color) {
         return value[0] === "#" ? value : `#${value}`;
     }
 
+function savedHexColor(value, fallback) {
+        return isValidHex(value) ? normalizeHexColor(value) : fallback;
+    }
+
 function escapeHtml(str) {
         if (typeof str !== 'string') return str;
         return str.replace(/[&<>"']/g, m => {
@@ -1006,7 +1016,7 @@ function mergeMatchFilterBoxes() {
             ["requirements", "LOBBY REQUIREMENTS", ["filter_label_min_players", "filter_input_min_players", "filter_label_max_players", "filter_input_max_players", "filter_label_min_time", "filter_input_min_time", "filter_label_max_ping", "filter_input_max_ping"]],
             ["selection", "LOBBY SELECTION", ["filter_row_autojoin", "filter_row_selection_priority", "filter_row_randomize", "filter_group_preferred_maps", "filter_row_priority_mode", "filter_row_avoid_full", "filter_group_avoid_past"]],
             ["hunting", "HUNTING", ["filter_row_server_hunting", "filter_row_target_map_hunting"]],
-            ["after_match", "AFTER MATCH", ["filter_row_double_xp", "filter_row_claim_rewards", "filter_row_auto_search"]],
+            ["after_match", "AFTER MATCH", ["filter_row_double_xp", "filter_row_claim_rewards", "filter_row_auto_search", "filter_row_auto_recover_connection_errors"]],
             ["interface", "INTERFACE", ["filter_row_compact_status"]]
         ];
         const categories = categoryDefinitions.map(([key, title, ids]) => {
@@ -1207,7 +1217,7 @@ function render() {
                         <span style="font-size:11px; font-weight:bold; color:#b1b1b1; letter-spacing: 0.5px;">PRIORITIZE GAME TYPE</span>
                         <select id="priority_mode_sel" style="background:#171717; color:#fff; border:1px solid ${STATE.priorityMode ? 'var(--accent)' : '#2d2d2d'}; border-radius:4px; font-size:10px; font-weight:bold; padding:6px 8px; cursor:pointer; outline:none; font-family:'Aldrich'; text-transform:uppercase; max-width:170px;">
                             <option value="" ${STATE.priorityMode === '' ? 'selected' : ''}>NONE</option>
-                            ${GAMEMODES.map(mode => `<option value="${escapeHtml(mode)}" ${STATE.priorityMode === mode ? 'selected' : ''}>${escapeHtml(mode)}</option>`).join('')}
+                            ${ALL_GAMEMODES.map(mode => `<option value="${escapeHtml(mode)}" ${STATE.priorityMode === mode ? 'selected' : ''}>${escapeHtml(mode)}</option>`).join('')}
                         </select>
                     </div>
                 </div>
@@ -1215,7 +1225,7 @@ function render() {
 
             html += drawFilterTools();
             drawGrid("REGIONS (NONE = ALL)", REGIONS, "regions", REGION_NAMES, 5);
-            drawGrid("GAME MODES", GAMEMODES, "modes", null, 3);
+            drawGrid("GAME MODES", ALL_GAMEMODES, "modes", null, 3);
             drawGrid("MAPS", MAPS, "maps", MAP_NAMES, 4);
 
             html += `
@@ -1266,6 +1276,13 @@ function render() {
                                 <div style="font-size:9px; color:#787878; line-height:1.45; margin-top:5px;">Starts a new filtered lobby search when the end-of-match screen appears after active play.</div>
                             </div>
                             ${toggleButton("toggle_auto_search_after_match", STATE.autoSearchAfterMatch, { fixed: true })}
+                        </div>
+                        <div id="filter_row_auto_recover_connection_errors" style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+                            <div>
+                                <div style="font-size:12px; font-weight:bold; color:#b1b1b1; letter-spacing:0.5px;">AUTO RECOVER CONNECTION ERRORS</div>
+                                <div style="font-size:9px; color:#787878; line-height:1.45; margin-top:5px;">OFF pauses idle Lost Connection. Manual searches keep retrying failed joins.</div>
+                            </div>
+                            ${toggleButton("toggle_auto_recover_connection_errors", STATE.autoRecoverConnectionErrors, { fixed: true })}
                         </div>
                         <div id="filter_row_double_xp" style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
                             <div>
@@ -1404,7 +1421,6 @@ function render() {
         if (STATE.tab === "match") mergeMatchFilterBoxes();
         const nextContentArea = ui.querySelector("#scroll_area");
         if (nextContentArea) nextContentArea.scrollTop = STATE.scrollPos;
-        ui.querySelector("#close_btn").onclick = () => toggleUI(false);
     }
 
 function openPresetSaveDialog() {
@@ -1438,7 +1454,7 @@ function openPresetSaveDialog() {
             }
             presets[name] = {
                 regions: [...new Set(STATE.regions.filter(item => REGIONS.includes(item)))],
-                modes: [...new Set(STATE.modes.filter(item => GAMEMODES.includes(item)))],
+                modes: [...new Set(STATE.modes.filter(item => ALL_GAMEMODES.includes(item)))],
                 maps: [...new Set(STATE.maps.filter(item => MAPS.includes(item)))]
             };
             STATE.filterPresets = presets;
@@ -1700,6 +1716,8 @@ function notificationPreview(kind) {
 }
 
 ui.onclick = event => {
+    // The userscript closes from its own panel click handler, which the demo does not include.
+    if (event.target.closest('#close_btn')) { toggleUI(false); return; }
     const target = event.target.closest('button, .tab-btn, .m-select, .grad-preset');
     if (!target) return;
     const id = target.id;

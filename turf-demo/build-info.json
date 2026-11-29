@@ -1,6 +1,6 @@
 {
-  "version": "1.7.1",
-  "sourceSha256": "7ef934ae010d550173d30405e61fb6a9843c496d464ff138af8dd053014c94ae",
+  "version": "1.7.4",
+  "sourceSha256": "c0034e2a44c8a203af22ec90d490a0c14e1095383cbc3e28a751d2724cbdea44",
   "mode": "presentation-only",
   "liveUrl": "https://piotrjeleniewicz.com/turf-demo/"
 }
